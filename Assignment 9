@@ -1,0 +1,141 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// Structure to hold sensor data collected by the agricultural robot
+struct SensorData {
+    float latitude;
+    float longitude;
+    float soil_moisture;    // Percentage (%)
+    float temperature;      // Celsius (°C)
+    float humidity;         // Percentage (%)
+    char crop_health[20];   // e.g., "Healthy", "Moderate", "Poor"
+};
+
+// Function prototypes
+void recordSensorData();
+void generateReport();
+
+int main() {
+    int choice;
+
+    while (1) {
+        printf("\n=== Agricultural Robot Field Monitoring System ===\n");
+        printf("1. Store Sensor Data to File\n");
+        printf("2. Generate Field-Monitoring & Irrigation Report\n");
+        printf("3. Exit\n");
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                recordSensorData();
+                break;
+            case 2:
+                generateReport();
+                break;
+            case 3:
+                printf("Exiting program. Goodbye!\n");
+                exit(0);
+            default:
+                printf("Invalid choice! Please enter 1, 2, or 3.\n");
+        }
+    }
+
+    return 0;
+}
+
+// Function to write sensor readings to a file
+void recordSensorData() {
+    FILE *fp;
+    struct SensorData data;
+    int n, i;
+
+    // Open file in append mode so previous readings are preserved
+    fp = fopen("field_data.txt", "a");
+    if (fp == NULL) {
+        printf("Error opening file for writing!\n");
+        return;
+    }
+
+    printf("\nEnter the number of readings to record: ");
+    scanf("%d", &n);
+
+    for (i = 0; i < n; i++) {
+        printf("\n--- Reading %d ---\n", i + 1);
+        printf("Enter GPS Latitude: ");
+        scanf("%f", &data.latitude);
+        printf("Enter GPS Longitude: ");
+        scanf("%f", &data.longitude);
+        printf("Enter Soil Moisture (%%): ");
+        scanf("%f", &data.soil_moisture);
+        printf("Enter Temperature (°C): ");
+        scanf("%f", &data.temperature);
+        printf("Enter Humidity (%%): ");
+        scanf("%f", &data.humidity);
+        printf("Enter Crop Health (Healthy/Moderate/Poor): ");
+        scanf("%s", data.crop_health);
+
+        // Write formatted data to the file
+        fprintf(fp, "%.4f %.4f %.2f %.2f %.2f %s\n",
+                data.latitude, data.longitude,
+                data.soil_moisture, data.temperature,
+                data.humidity, data.crop_health);
+    }
+
+    fclose(fp);
+    printf("\nData successfully saved to 'field_data.txt'!\n");
+}
+
+// Function to read data from file and generate the report
+void generateReport() {
+    FILE *fp;
+    struct SensorData data;
+    float moisture_threshold = 30.0; // Threshold below which irrigation is required
+    int record_count = 0;
+    int irrigation_needed_count = 0;
+
+    fp = fopen("field_data.txt", "r");
+    if (fp == NULL) {
+        printf("\nNo data found! Please record sensor data first.\n");
+        return;
+    }
+
+    printf("\n=========================================================================================\n");
+    printf("                                FIELD-MONITORING REPORT                                  \n");
+    printf("=========================================================================================\n");
+    printf("%-12s %-12s %-12s %-10s %-10s %-12s %-15s\n",
+           "Latitude", "Longitude", "Moisture(%)", "Temp(C)", "Humid(%)", "Crop Health", "Status");
+    printf("-----------------------------------------------------------------------------------------\n");
+
+    // Read records until End Of File (EOF)
+    while (fscanf(fp, "%f %f %f %f %f %s",
+                  &data.latitude, &data.longitude,
+                  &data.soil_moisture, &data.temperature,
+                  &data.humidity, data.crop_health) != EOF) {
+        
+        record_count++;
+        char status[25];
+
+        // Check if soil moisture is below the critical threshold
+        if (data.soil_moisture < moisture_threshold) {
+            strcpy(status, "IRRIGATION NEEDED");
+            irrigation_needed_count++;
+        } else {
+            strcpy(status, "Optimal");
+        }
+
+        printf("%-12.4f %-12.4f %-12.2f %-10.2f %-10.2f %-12s %-15s\n",
+               data.latitude, data.longitude,
+               data.soil_moisture, data.temperature,
+               data.humidity, data.crop_health, status);
+    }
+
+    printf("=========================================================================================\n");
+    printf("Total Areas Monitored       : %d\n", record_count);
+    printf("Areas Requiring Irrigation  : %d (Threshold: < %.1f%% moisture)\n", 
+           irrigation_needed_count, moisture_threshold);
+    printf("=========================================================================================\n");
+
+    fclose(fp);
+}
